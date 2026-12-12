@@ -57,6 +57,7 @@ jobs:
 
           for item in files:
               paths.add(item["filename"])
+
               if "previous_filename" in item:
                   paths.add(item["previous_filename"])
 
@@ -80,7 +81,7 @@ jobs:
 
               file = PurePosixPath(path)
 
-              if file.name == "LICENSE":
+              if file.name in {"LICENSE", "manifest.json.in"}:
                   continue
 
               if file.suffix.lower() not in allowed:
@@ -88,3 +89,27 @@ jobs:
 
           print("File validation passed")
           PY
+
+      - name: Validate package contents
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+
+          gh api "repos/$GITHUB_REPOSITORY/contents/scripts/validate.py?ref=$BASE_SHA" \
+            --jq .content | base64 -d > "$RUNNER_TEMP/validate.py"
+
+          mkdir "$RUNNER_TEMP/repository"
+          cd "$RUNNER_TEMP/repository"
+
+          git init -q
+
+          git fetch --depth=1 --no-tags \
+            "https://github.com/$GITHUB_REPOSITORY.git" \
+            "refs/pull/$PR_NUMBER/merge"
+
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+
+          python3 "$RUNNER_TEMP/validate.py"
