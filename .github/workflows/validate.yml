@@ -1,0 +1,90 @@
+name: Plugin Validation
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  validate:
+    name: Validate plugin files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Validate changed files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+
+          API="repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER"
+
+          test "$(gh api "$API" --jq .head.sha)" = "$HEAD_SHA"
+
+          gh api --paginate --slurp "$API/files?per_page=100" \
+            > "$RUNNER_TEMP/files.json"
+
+          test "$(gh api "$API" --jq .head.sha)" = "$HEAD_SHA"
+
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import PurePosixPath
+
+          with open(os.environ["RUNNER_TEMP"] + "/files.json") as f:
+              files = [item for page in json.load(f) for item in page]
+
+          with open(os.environ["GITHUB_EVENT_PATH"]) as f:
+              expected = json.load(f)["pull_request"]["changed_files"]
+
+          if len(files) != expected:
+              raise SystemExit("Incomplete changed file list")
+
+          allowed = {
+              ".js", ".json", ".cpp", ".c",
+              ".h", ".hpp", ".cmake", ".txt",
+              ".md", ".png", ".jpg", ".jpeg"
+          }
+
+          paths = set()
+
+          for item in files:
+              paths.add(item["filename"])
+              if "previous_filename" in item:
+                  paths.add(item["previous_filename"])
+
+          plugins = [p for p in paths if p.startswith("plugins/")]
+          maintenance = paths - set(plugins)
+
+          if plugins and maintenance:
+              raise SystemExit(
+                  "Plugin and infrastructure changes must be separate"
+              )
+
+          for path in plugins:
+              parts = path.split("/")
+
+              if len(parts) < 3 or any(
+                  part in (".", "..") or
+                  not re.fullmatch(r"[a-zA-Z0-9._-]+", part)
+                  for part in parts
+              ):
+                  raise SystemExit(f"Invalid path: {path!r}")
+
+              file = PurePosixPath(path)
+
+              if file.name == "LICENSE":
+                  continue
+
+              if file.suffix.lower() not in allowed:
+                  raise SystemExit(f"Forbidden file type: {path!r}")
+
+          print("File validation passed")
+          PY
