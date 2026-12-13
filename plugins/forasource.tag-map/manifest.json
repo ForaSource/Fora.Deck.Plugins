@@ -1,0 +1,11 @@
+{
+  "id": "forasource.tag-map",
+  "name": "Tag Map",
+  "name_ru": "Карта тегов",
+  "author": "ForaSource",
+  "description": "Rank tags by usage and find unused tags and untagged applications.",
+  "description_ru": "Сравните популярность тегов, найдите пустые теги и приложения без тегов.",
+  "version": "1.0.0",
+  "api_version": 1,
+  "kind": "js"
+}

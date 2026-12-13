@@ -1,0 +1,13 @@
+{
+  "id": "forasource.midnight-ice",
+  "name": "Midnight Ice",
+  "name_ru": "Полночный лёд",
+  "author": "ForaSource",
+  "description": "A deep blue theme with ice-blue highlights and a crisp selection marker.",
+  "description_ru": "Глубокая тёмно-синяя тема с ледяными акцентами и контрастным выделением.",
+  "version": "1.0.0",
+  "api_version": 1,
+  "kind": "js",
+  "theme_name": "Midnight Ice",
+  "theme_name_ru": "Полночный лёд"
+}

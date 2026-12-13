@@ -1,0 +1,13 @@
+{
+  "id": "forasource.paper",
+  "name": "Paper",
+  "name_ru": "Бумага",
+  "author": "ForaSource",
+  "description": "A warm ivory theme with graphite text and evergreen accents.",
+  "description_ru": "Светлая тема с тёплым белым фоном, графитовым текстом и зелёными акцентами.",
+  "version": "1.0.0",
+  "api_version": 1,
+  "kind": "js",
+  "theme_name": "Paper",
+  "theme_name_ru": "Бумага"
+}

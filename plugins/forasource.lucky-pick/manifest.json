@@ -1,0 +1,11 @@
+{
+  "id": "forasource.lucky-pick",
+  "name": "Lucky Pick",
+  "name_ru": "Случайный выбор",
+  "author": "ForaSource",
+  "description": "Draw an application from the library or favorites without repeats within a round.",
+  "description_ru": "Выбирайте случайное приложение из библиотеки или избранного без повторов в пределах раунда.",
+  "version": "1.0.0",
+  "api_version": 1,
+  "kind": "js"
+}

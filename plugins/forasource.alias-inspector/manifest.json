@@ -1,0 +1,11 @@
+{
+  "id": "forasource.alias-inspector",
+  "name": "Alias Inspector",
+  "name_ru": "Проверка псевдонимов",
+  "author": "ForaSource",
+  "description": "Find aliases shared by applications or matching another application’s name.",
+  "description_ru": "Найдите общие псевдонимы и совпадения с названиями других приложений.",
+  "version": "1.0.0",
+  "api_version": 1,
+  "kind": "js"
+}
