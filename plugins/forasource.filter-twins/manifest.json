@@ -1,0 +1,11 @@
+{
+  "id": "forasource.filter-twins",
+  "name": "Filter Twins",
+  "name_ru": "Дубликаты фильтров",
+  "author": "ForaSource",
+  "description": "Group saved filters with identical criteria and sorting.",
+  "description_ru": "Найдите сохранённые фильтры с одинаковыми условиями и сортировкой.",
+  "version": "1.0.0",
+  "api_version": 1,
+  "kind": "js"
+}

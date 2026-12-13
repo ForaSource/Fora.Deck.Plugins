@@ -1,0 +1,11 @@
+{
+  "id": "forasource.tag-starter",
+  "name": "Tag Starter",
+  "name_ru": "Наборы тегов",
+  "author": "ForaSource",
+  "description": "Create missing tags for development, gaming and creative work, one confirmation at a time.",
+  "description_ru": "Добавляйте недостающие теги для разработки, игр и творчества с отдельным подтверждением каждого тега.",
+  "version": "1.0.0",
+  "api_version": 1,
+  "kind": "js"
+}

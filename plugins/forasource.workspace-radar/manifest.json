@@ -1,0 +1,11 @@
+{
+  "id": "forasource.workspace-radar",
+  "name": "Workspace Radar",
+  "name_ru": "Обзор рабочих пространств",
+  "author": "ForaSource",
+  "description": "Rank workspaces by item count and find empty ones.",
+  "description_ru": "Сравните рабочие пространства по размеру и найдите пустые.",
+  "version": "1.0.0",
+  "api_version": 1,
+  "kind": "js"
+}

@@ -1,0 +1,141 @@
+const sources = [{api: foradeck.catalog.applications, read: app => app}];
+let conflicts;
+
+function prepare() {
+    const index = new Map();
+    function add(value, app, alias) {
+        const key = value.trim().toLowerCase();
+        if (!index.has(key)) index.set(key, {alias: false, owners: new Map()});
+        const entry = index.get(key);
+        if (alias) entry.alias = true;
+        entry.owners.set(app.id, app.name);
+    }
+    sources[0].data.forEach(app => {
+        add(app.name, app, false);
+        app.aliases.forEach(alias => add(alias, app, true));
+    });
+    conflicts = [];
+    index.forEach((entry, key) => {
+        if (entry.alias && entry.owners.size > 1) {
+            entry.owners.forEach((name, id) => conflicts.push(key + "  →  #" + id + "  " + name));
+        }
+    });
+}
+
+function show() {
+    label(t("Applications checked: ", "Проверено приложений: ") + sources[0].data.length);
+    rows(conflicts, t("No alias conflicts.", "Конфликтов нет."));
+}
+
+const panels = foradeck.ui.panels;
+let russian = false;
+let busy = false;
+let stale = false;
+let page = 0;
+let state = "loading";
+let elements;
+let source;
+let cursor;
+const t = (en, ru) => russian ? ru : en;
+
+function label(value) {
+    // Catalog strings can contain characters that the host rejects in panel text.
+    let text = String(value).replace(/[\x00-\x1f\x7f-\x9f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u0890-\u0891\u08e2\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/g, " ").trim();
+    if (text.length > 500) text = text.slice(0, 499).replace(/[\ud800-\udbff]$/, "") + "…";
+    elements.push({type: "label", text: text || "—"});
+}
+
+function button(id, text) {
+    elements.push({type: "button", id, text});
+}
+
+function rows(list, empty) {
+    if (!list.length) return label(empty);
+    const pages = Math.ceil(list.length / 8);
+    page = Math.min(page, pages - 1);
+    list.slice(page * 8, page * 8 + 8).forEach(label);
+    if (pages > 1) label((page + 1) + " / " + pages);
+    if (page > 0) button("prev", t("Previous", "Назад"));
+    if (page + 1 < pages) button("next", t("Next", "Далее"));
+}
+
+function render() {
+    elements = [];
+    if (state === "ready") show();
+    else if (state === "more") {
+        label(t("Records loaded: ", "Загружено записей: ") + sources.reduce((n, s) => n + s.data.length, 0));
+        button("more", t("Continue loading", "Загрузить ещё"));
+    } else if (state === "permission_denied") {
+        label(t("Allow Applications — Read.", "Разрешите чтение приложений."));
+    } else {
+        label(t("Could not load data. Refresh to retry. ", "Не удалось загрузить данные. Обновите для повтора. ") + state);
+    }
+    button("refresh", t("Refresh", "Обновить"));
+    button("language", russian ? "EN" : "RU");
+    return panels.publish({title: t("Alias Inspector", "Проверка псевдонимов"), elements});
+}
+
+// Bound the number of requests per interaction. Never report partial results as complete.
+function load(remaining) {
+    if (source === sources.length) {
+        prepare();
+        state = "ready";
+        return render();
+    }
+    if (!remaining) {
+        state = "more";
+        return render();
+    }
+    const current = sources[source];
+    const options = {limit: 100};
+    if (cursor) options.cursor = cursor;
+    return current.api.list(options).then(result => {
+        current.data.push(...result.items.map(current.read));
+        cursor = result.nextCursor;
+        if (!cursor) source++;
+        return load(remaining - 1);
+    });
+}
+
+function refresh() {
+    source = page = 0;
+    cursor = null;
+    sources.forEach(s => { s.data = []; });
+    return load(10);
+}
+
+function run(action) {
+    if (busy) return;
+    busy = true;
+    function finish() {
+        busy = false;
+        if (stale) {
+            stale = false;
+            run(refresh);
+        }
+    }
+    action().catch(error => {
+        state = error.code || "error";
+        return render();
+    }).then(finish, finish);
+}
+
+panels.onInteraction(event => {
+    const id = event.id;
+    run(() => {
+        if (id === "language") russian = !russian;
+        else if (id === "refresh") return refresh();
+        else if (id === "more" && state === "more") return load(10);
+        else if (state === "ready") {
+            if (id === "prev" && page > 0) page--;
+            if (id === "next") page++;
+        }
+        return render();
+    });
+});
+
+sources.forEach(s => s.api.onChanged(() => {
+    if (busy) stale = true;
+    else run(refresh);
+}));
+run(refresh);
